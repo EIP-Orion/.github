@@ -42,7 +42,7 @@ Our architecture is organized into six modules, each named after a star in the O
 | 🔴 **Betelgeuse** | Data Hub & Encryption | The *heart* — Agent hub centralizing data flows, encrypting payloads and relaying via mTLS | Proprietary |
 | 🧠 **Meissa** | Intelligence & Detection | The *brain* — Sigma rules engine and AI-driven behavioral models, deployed in a secure enclave | Proprietary |
 | 🔗 **Mintaka** | API Gateway | The *gateway* — Dual API layer: ingestion (Betelgeuse → ClickHouse) and output (ClickHouse → Rigel) | Proprietary |
-| 🖥️ **Rigel** | Interface & Business | The *eye* — React/Next.js dashboard with D3.js threat graph visualization | Proprietary |
+| 🖥️ **Rigel** | Interface & Business | The *eye* — React dashboard with D3 threat graph visualization using Wails with a Go backend | Proprietary |
 | 🏗️ **Alnilam** | Infrastructure & Cloud | The *backbone* — Terraform/Ansible IaC, CI/CD pipelines, and ClickHouse orchestration | Proprietary |
 
 ```
@@ -85,7 +85,7 @@ Our architecture is organized into six modules, each named after a star in the O
 |---|---|
 | **Agents & API** | Go |
 | **Kernel Probes** | C / Rust (eBPF programs) |
-| **Frontend** | TypeScript, React, Next.js, D3.js, Wails, Go|
+| **Frontend** | TypeScript, React, D3.js, Wails, Go |
 | **Data Store** | ClickHouse (OLAP) — sub-second log analysis at scale |
 | **Communication** | gRPC secured via mTLS (end-to-end encryption) |
 | **Detection** | Sigma Rules engine + AI-powered risk scoring |
@@ -167,11 +167,11 @@ To maintain high velocity, each module operates on its own technical track:
 
 | Name | Role | Email |
 |---|---|---|
-| **Samuel** | Co-Founder · CEO & CISO | samuel.tesson@epitech.eu |
-| **Clément** | Co-Founder · CTO & Head of DevOps | clement.talneau@epitech.eu |
-| **Matthieu** | AI Engineer | matthieu.guillet-arnaud@epitech.eu |
-| **Jocelyn** | Software Engineer | jocelyn.jean-elie@epitech.eu |
-| **Ester** | Software Engineer | ester.ngindu-mubiala@epitech.eu |
+| **Samuel** | Co-Founder · CEO & CISO | <samuel.tesson@epitech.eu> |
+| **Clément** | Co-Founder · CTO & Head of DevOps | <clement.talneau@epitech.eu> |
+| **Matthieu** | AI Engineer | <matthieu.guillet-arnaud@epitech.eu> |
+| **Jocelyn** | Software Engineer | <jocelyn.jean-elie@epitech.eu> |
+| **Ester** | Software Engineer | <ester.ngindu-mubiala@epitech.eu> |
 
 ---
 
