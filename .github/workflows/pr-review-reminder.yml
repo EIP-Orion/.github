@@ -1,0 +1,46 @@
+# Rappel quotidien sur Discord des PR ouvertes qui attendent une review, pour tous les repos de l'org.
+name: PR review reminder
+
+on:
+  schedule:
+    - cron: "0 8 * * 1-5" # 9h Paris en hiver (10h en été), du lundi au vendredi
+  workflow_dispatch: # bouton "Run workflow" pour tester
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send pending reviews to Discord
+        env:
+          GH_TOKEN: ${{ secrets.ORG_READ_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_USERS: ${{ vars.DISCORD_USERS || '{}' }}
+          ORG: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          # shortcut: 100 PR max par run, ajouter la pagination si l'org en a plus
+          gh api graphql -f q="org:$ORG is:pr is:open draft:false" -f query='
+            query($q: String!) {
+              search(query: $q, type: ISSUE, first: 100) {
+                nodes { ... on PullRequest {
+                  title url repository { name }
+                  reviewRequests(first: 20) { nodes { requestedReviewer {
+                    ... on User { login } ... on Team { slug } } } }
+                } }
+              }
+            }' > prs.json
+
+          lines=$(jq -r --argjson users "$DISCORD_USERS" '
+            .data.search.nodes[]
+            | select(.reviewRequests.nodes | length > 0)
+            | "• **\(.repository.name)** [\(.title)](<\(.url)>) → "
+              + ([.reviewRequests.nodes[].requestedReviewer | (.login // .slug) as $l
+                  | if $users[$l] then "<@\($users[$l])>" else "`@\($l)`" end] | join(" "))
+          ' prs.json)
+
+          if [ -z "$lines" ]; then echo "Aucune review en attente."; exit 0; fi
+
+          # Discord refuse les messages > 2000 caractères
+          jq -n --arg c "$lines" '{content: ("☀️ **PR en attente de review :**\n" + $c)[:2000],
+                                   allowed_mentions: {parse: ["users"]}}' \
+            | curl -fsS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"
