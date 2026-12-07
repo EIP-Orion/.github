@@ -40,7 +40,16 @@ jobs:
 
           if [ -z "$lines" ]; then echo "Aucune review en attente."; exit 0; fi
 
-          # Discord refuse les messages > 2000 caractères
-          jq -n --arg c "$lines" '{content: ("☀️ **PR en attente de review :**\n" + $c)[:2000],
-                                   allowed_mentions: {parse: ["users"]}}' \
-            | curl -fsS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"
+          send() {
+            jq -n --arg c "$1" '{content: $c[:2000], allowed_mentions: {parse: ["users"]}}' \
+              | curl -fsS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"
+            sleep 1 # limite de débit des webhooks Discord
+          }
+
+          # Discord refuse les messages > 2000 caractères : on découpe par lignes entières
+          msg="☀️ **PR en attente de review :**"
+          while IFS= read -r line; do
+            if [ $(( ${#msg} + ${#line} + 1 )) -gt 2000 ]; then send "$msg"; msg=""; fi
+            msg="${msg:+$msg$'\n'}$line"
+          done <<< "$lines"
+          send "$msg"
