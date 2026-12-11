@@ -4,7 +4,7 @@
 
 ### Holistic Infrastructure Defense
 
-[![License: GPLv2](https://img.shields.io/badge/Bellatrix-GPLv2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
+[![License: GPLv3](https://img.shields.io/badge/Bellatrix-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
 [![License](https://img.shields.io/badge/Platform-Proprietary-red.svg)](#-license)
 
 **Bridging Linux Cloud Infrastructure and Windows Identity Management into a unified, autonomous security platform.**
@@ -34,47 +34,52 @@ Modern cybersecurity suffers from critical fragmentation — **Linux-dominated c
 
 ## 🌠 The Ecosystem
 
-Our architecture is organized into six modules, each named after a star in the Orion constellation:
+Our architecture is organized into seven modules, each named after a star in the Orion constellation:
 
 | Repository | Star Role | Description | License |
 |---|---|---|---|
-| ⚔️ **Bellatrix** | Protection & Runtime | The *warrior* — Linux (eBPF) and Windows (ETW) agents built in Go | GPLv2 (Open Source) |
-| 🔴 **Betelgeuse** | Data Hub & Encryption | The *heart* — Agent hub centralizing data flows, encrypting payloads and relaying via mTLS | Proprietary |
-| 🧠 **Meissa** | Intelligence & Detection | The *brain* — Sigma rules engine and AI-driven behavioral models, deployed in a secure enclave | Proprietary |
-| 🔗 **Mintaka** | API Gateway | The *gateway* — Dual API layer: ingestion (Betelgeuse → ClickHouse) and output (ClickHouse → Rigel) | Proprietary |
-| 🖥️ **Rigel** | Interface & Business | The *eye* — React dashboard with D3 threat graph visualization using Wails with a Go backend | Proprietary |
-| 🏗️ **Alnilam** | Infrastructure & Cloud | The *backbone* — Terraform/Ansible IaC, CI/CD pipelines, and ClickHouse orchestration | Proprietary |
+| ⚔️ **Bellatrix** | Protection & Runtime | The *warrior* — Linux (eBPF) and Windows (ETW) agents built in Go, streaming telemetry over mTLS gRPC | GPLv3 (Open Source) |
+| 🔴 **Betelgeuse** | Agent Hub | The *heart* — mTLS gRPC hub that authenticates agents, normalizes and batches their events, and relays them to Mintaka | Proprietary |
+| 🧠 **Meissa** | Intelligence & Detection | The *brain* — Sigma rules engine (translated to ClickHouse queries) running in a sandboxed enclave; AI behavioral models planned | Proprietary |
+| 🔗 **Mintaka** | API Gateway | The *gateway* — Two Go services: ingestion (Betelgeuse → ClickHouse) and output (gRPC + REST over ClickHouse & PostgreSQL → Rigel) | Proprietary |
+| 🖥️ **Rigel** | Interface & Business | The *eye* — Wails desktop app (Go backend, Next.js/React frontend, D3 threat graph) | Proprietary |
+| 💎 **Saiph** | Contracts & Schemas | The *foundation* — Add-only source of truth for protobuf contracts and ClickHouse/PostgreSQL migrations | Proprietary |
+| 🏗️ **Alnilam** | Infrastructure & Cloud | The *backbone* — Cloud/SaaS infrastructure (Kubernetes, ClickHouse, mTLS) and release pipelines | Proprietary |
+
+> 🧪 **orion-test-factory** builds every service from `main` and runs functional, agent, eBPF and performance suites against the full pipeline, with a results dashboard.
 
 ```
     ┌──────────────────────────────────────────────────────────────────────┐
-    │              ┌──────────────┐        ╔════════════════════╗          │
-    │              │    Rigel     │        ║  Secure Enclave    ║          │
-    │              │  (Next.js)   │        ║ ┌──────────────┐   ║          │
-    │              └──────┬───────┘        ║ │    Meissa    │   ║          │
-    │                     │ REST / WS      ║ │   (Go/ML)    │   ║          │
-    │              ┌──────┴───────┐  gRPC  ║ └──────────────┘   ║          │
-    │              │   Mintaka    ├───────►║                    ║          │
-    │              │  (APIs/Go)   │        ╚════════════════════╝          │
-    │              └──┬───────┬───┘                                        │
-    │         Output  │       │  Ingestion                                 │
-    │                 │       │                                            │
-    │         ┌───────┘       └───────┐                                    │
-    │   ┌─────┴────────┐       ┌──────┴───────┐                            │
-    │   │  ClickHouse  │◄──────│  Betelgeuse  │  Agent Hub                 │
-    │   │   (OLAP)     │       │  (Go/mTLS)   │  Encrypt & Relay           │
-    │   └──────────────┘       └──────┬───────┘                            │
-    │                                 │ mTLS                               │
-    │                    ┌────────────┼───────────┐                        │
-    │                    │                        │                        │
-    │             ┌──────┴───────┐         ┌──────┴───────┐                │
-    │             │  Bellatrix   │         │  Bellatrix   │  Agents        │
-    │             │ (Linux/eBPF) │         │ (Windows/ETW)│                │
-    │             └──────────────┘         └──────────────┘                │
+    │   ┌──────────────────┐                                               │
+    │   │      Rigel       │  Desktop dashboard                            │
+    │   │ (Wails/Next.js)  │                                               │
+    │   └────────┬─────────┘                                               │
+    │            │ REST / gRPC                                             │
+    │   ┌────────┴─────────┐                                               │
+    │   │  Mintaka Output  │                                               │
+    │   └──┬────────────┬──┘                                               │
+    │      │            │                ╔═════════════════════╗           │
+    │ ┌────┴──────┐ ┌───┴────────┐ alerts║  Secure Enclave     ║           │
+    │ │ ClickHouse│ │ PostgreSQL │◄──────╫─ ┌───────────────┐  ║           │
+    │ │  (events) │ │  (alerts)  │       ║  │    Meissa     │  ║           │
+    │ └────┬──────┘ └────────────┘   ┌──►╫─ │ (Sigma / Go)  │  ║           │
+    │      ├──────── events ─────────┘   ║  └───────────────┘  ║           │
+    │      │                             ╚═════════════════════╝           │
+    │   ┌──┴───────────────┐                                               │
+    │   │Mintaka Ingestion │                                               │
+    │   └────────┬─────────┘                                               │
+    │            │ gRPC stream                                             │
+    │   ┌────────┴─────────┐                                               │
+    │   │    Betelgeuse    │  Agent hub: normalize & batch                 │
+    │   └────────┬─────────┘                                               │
+    │            │ mTLS gRPC                                               │
+    │      ┌─────┴──────────────────┐                                      │
+    │ ┌────┴─────────┐       ┌──────┴───────┐                              │
+    │ │  Bellatrix   │       │  Bellatrix   │  Agents                      │
+    │ │ (Linux/eBPF) │       │ (Windows/ETW)│                              │
+    │ └──────────────┘       └──────────────┘                              │
     └──────────────────────────────────────────────────────────────────────┘
-                           │
-                    ┌──────┴───────┐
-                    │   Alnilam    │  Infrastructure & IaC
-                    └──────────────┘
+       Saiph: shared protobuf contracts & DB schemas · Alnilam: infrastructure
 ```
 
 ---
@@ -84,30 +89,30 @@ Our architecture is organized into six modules, each named after a star in the O
 | Layer | Technology |
 |---|---|
 | **Agents & API** | Go |
-| **Kernel Probes** | C / Rust (eBPF programs) |
-| **Frontend** | TypeScript, React, D3.js, Wails, Go |
-| **Data Store** | ClickHouse (OLAP) — sub-second log analysis at scale |
-| **Communication** | gRPC secured via mTLS (end-to-end encryption) |
-| **Detection** | Sigma Rules engine + AI-powered risk scoring |
-| **Infrastructure** | Terraform, Ansible, Docker, GitHub Actions |
+| **Kernel Probes** | C (eBPF programs), ETW providers |
+| **Frontend** | TypeScript, Next.js, React, Tailwind, D3.js, Wails (Go backend) |
+| **Data Store** | ClickHouse (events, OLAP) · PostgreSQL (alerts) — versioned in Saiph |
+| **Communication** | gRPC / protobuf, mTLS (TLS 1.3) between agents and hub |
+| **Detection** | Sigma rules engine in a gVisor sandbox · AI risk scoring (planned) |
+| **Infrastructure** | Docker, Kubernetes, GitHub Actions, Renovate |
 
 ---
 
 ## 🚀 Getting Started
 
-> **Bellatrix** is the only open-source component. The other modules (Betelgeuse, Meissa, Mintaka, Rigel, Alnilam) are proprietary and available to authorized contributors only.
+> **Bellatrix** is the only open-source component (GPLv3). The other modules are proprietary and available to authorized contributors only. All repositories are private during development.
 
 ```bash
-# Clone the open-source agent
-git clone https://github.com/orion-music/Bellatrix.git
+git clone https://github.com/EIP-Orion/Bellatrix.git
 cd Bellatrix
 
-# Build & run the agent
-go build ./cmd/agent
-./agent --config config.yaml
+# Build the agent (configuration is read from environment variables)
+go build -o agent ./src/agent
+./agent -check-config   # validate the configuration
+./agent                 # run
 ```
 
-> Refer to the [Bellatrix README](https://github.com/orion-music/Bellatrix) for full setup instructions and contribution guidelines.
+> Refer to the [Bellatrix README](https://github.com/EIP-Orion/Bellatrix) for full setup instructions and contribution guidelines.
 
 ---
 
@@ -126,8 +131,8 @@ Orion's development follows a decoupled, repository-specific strategy to ensure 
 
 | Milestone | Codename | Primary Objective | Key Deliverables | Status |
 |---|---|---|---|---|
-| **M1** | **The Pulse** | **End-to-End Pipeline** | eBPF/ETW capture, gRPC tunnel, and basic Wails dashboard. | 🟢 In Progress |
-| **M2** | **Identity Shield** | **Infrastructure & AD** | K8s orchestration, AD monitoring (Kerberos/NTLM), and Sigma rules. | ⬚ Planned |
+| **M1** | **The Pulse** | **End-to-End Pipeline** | eBPF/ETW capture, gRPC tunnel, and basic Wails dashboard. | ✅ Done |
+| **M2** | **Identity Shield** | **Infrastructure & AD** | K8s orchestration, AD monitoring (Kerberos/NTLM), and Sigma rules. | 🟢 In Progress |
 | **M3** | **The Sentinel** | **Production Go-Live** | IA behavioral scoring, cross-platform correlation, and active remediation. | ⬚ Planned |
 | **M4** | **Orion Prime** | **Market Readiness** | Zero-Trust local decryption, commercial licensing, and expert validation. | ⬚ Planned |
 
@@ -181,11 +186,12 @@ Orion uses a **hybrid licensing** strategy to balance open-source contribution w
 
 | Component | License |
 |---|---|
-| **Bellatrix** (Agents & eBPF) | [GPLv2](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) — Open Source |
+| **Bellatrix** (Agents & eBPF) | [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) — Open Source |
 | **Betelgeuse** (Agent Hub) | Proprietary |
 | **Meissa** (Detection Engine) | Proprietary |
 | **Mintaka** (API Gateway) | Proprietary |
 | **Rigel** (Dashboard) | Proprietary |
+| **Saiph** (Contracts & Schemas) | Proprietary |
 | **Alnilam** (Infrastructure) | Proprietary |
 
 ---
